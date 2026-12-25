@@ -26,7 +26,7 @@ nix profile install github:Yu-yu0202/music-presence-nix
 
 ### Flake を利用する場合
 
-このリポジトリは、`packages.x86_64-linux.default` と `overlays.default` を提供しています。
+このリポジトリは、`packages.x86_64-linux.default`、`overlays.default`、`homeManagerModules.default` を提供しています。
 
 既存の `flake.nix` に、このリポジトリを入力として追加します。
 
@@ -45,7 +45,44 @@ inputs.music-presence.url = "github:Yu-yu0202/music-presence-nix";
 }
 ```
 
-Home Manager では `home.packages` を利用します。
+自動起動を必要としない場合は、Home Manager の `home.packages` でもパッケージを参照できます。
+
+### Home Manager モジュール
+
+Home Manager では `homeManagerModules.default` を利用すると、インストールと自動起動をまとめて設定できます。`inputs` を参照できる Home Manager モジュールに次の設定を追加します。
+
+```nix
+{ inputs, ... }:
+{
+  imports = [ inputs.music-presence.homeManagerModules.default ];
+
+  services.music-presence.enable = true;
+}
+```
+
+`inputs` がモジュールに渡されていない場合は、Home Manager の `extraSpecialArgs`（NixOS 統合時は `home-manager.extraSpecialArgs`）に `inherit inputs;` を追加してください。
+
+Music Presence は systemd のユーザーサービスとして、グラフィカルセッションの開始時に起動し、終了時に停止します。既定のパッケージはこの flake が提供するものを使用するため、モジュールを利用する場合は `allowUnfreePredicate` の追加は必要ありません。
+
+| オプション | 型 | 既定値 |
+| --- | --- | --- |
+| `services.music-presence.enable` | bool | `false` |
+| `services.music-presence.package` | package | この flake のパッケージ |
+| `services.music-presence.systemdTarget` | string | `"graphical-session.target"` |
+
+サービスの状態を確認するには、次のコマンドを実行します。
+
+```sh
+systemctl --user status music-presence.service
+```
+
+ログの確認:
+
+```sh
+journalctl --user -u music-presence.service -f
+```
+
+Hyprland などでは `graphical-session.target` が起動するように設定してください。自動起動をデスクトップ環境やアプリケーション側でも設定している場合は、重複しないように設定を解除します。
 
 ### NixOS
 
@@ -63,9 +100,9 @@ Home Manager では `home.packages` を利用します。
 }
 ```
 
-### Home Manager
+### Home Manager でパッケージのみをインストールする場合
 
-Home Manager を単独で利用する場合は、次のように設定します。
+モジュールを利用せず、`package.nix` から直接インストールする場合は次のように設定します。
 
 ```nix
 { pkgs, lib, ... }:

@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }:
     let
       system = "x86_64-linux";
       overlay = final: _prev: {
@@ -18,6 +18,7 @@
     in
     {
       overlays.default = overlay;
+      homeManagerModules.default = import ./modules/home-manager.nix self;
       packages.${system} = {
         inherit (pkgs) music-presence;
         default = pkgs.music-presence;
